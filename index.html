@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruoyao Yan · Camp</title>
+<meta name="description" content="Ruoyao (Carren) Yan — Management & Data Science student at TUM Heilbronn. A little forest camp portfolio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#F6F1E4; --paper:#FBF7EC; --mist:#DCEBDD; --mint:#A9CFB4; --mint-d:#5E9A7A;
+  --wood:#C9A57A; --wood-d:#8C6A4A; --coral:#E9876B; --coral-d:#C96A50; --ink:#33473D; --ink-soft:#647A6D;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#CFE0C8;color:var(--ink);font-family:Nunito,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+
+#stage{position:fixed;inset:0;overflow:hidden}
+#stage::before{content:"";position:fixed;inset:0;background:linear-gradient(#E6E8D1 0%,#E6E8D1 30%,#AEC08A 70%,#AEC08A 100%)}
+#scene{position:relative}
+#scene{display:block;width:100%;height:100%}
+#camera{transition:transform 1.1s cubic-bezier(.6,0,.2,1)}
+
+/* chrome */
+.brand{position:fixed;top:20px;left:22px;z-index:5;text-decoration:none;color:var(--ink);background:rgba(251,247,236,.88);backdrop-filter:blur(6px);padding:12px 18px 11px;border-radius:16px;box-shadow:0 2px 0 rgba(51,71,61,.15)}
+.brand h1{font-family:Fredoka,sans-serif;font-weight:600;font-size:26px;letter-spacing:-.01em;line-height:1}
+.brand p{margin-top:6px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);font-weight:700}
+.toggle{position:fixed;top:22px;right:22px;z-index:5;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(251,247,236,.88);backdrop-filter:blur(6px);box-shadow:0 2px 0 rgba(51,71,61,.15)}
+.toggle button{padding:7px 16px;border-radius:999px;font-family:Fredoka,sans-serif;font-weight:500;font-size:15px}
+.toggle button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+.listbtn{position:fixed;left:22px;bottom:22px;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:rgba(251,247,236,.92);font-family:Fredoka,sans-serif;font-weight:500;box-shadow:0 3px 0 rgba(51,71,61,.25);transition:transform .15s}
+.listbtn:hover{transform:translateY(-2px)}
+.hint{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:4;font-size:13px;color:var(--ink);background:rgba(251,247,236,.85);padding:6px 14px;border-radius:999px;transition:opacity 1s;pointer-events:none;white-space:nowrap}
+.hint.gone{opacity:0}
+#tip{position:fixed;z-index:8;pointer-events:none;padding:6px 12px;border-radius:10px;background:var(--paper);color:var(--ink);font-family:Fredoka,sans-serif;font-weight:500;font-size:15px;box-shadow:0 4px 14px rgba(40,60,50,.18);opacity:0;transform:translate(-50%,-140%) scale(.9);transition:opacity .15s,transform .2s;white-space:nowrap}
+#tip.on{opacity:1;transform:translate(-50%,-150%) scale(1)}
+
+/* hotspots */
+.hit{cursor:pointer;outline:none}
+.area{fill:#000;fill-opacity:0}
+.obj{transform-box:fill-box;transform-origin:50% 100%;transition:transform .4s cubic-bezier(.3,1.6,.5,1),filter .3s;pointer-events:none}
+.hit:hover .obj,.hit:focus-visible .obj{transform:translateY(-4px) scale(1.06);filter:drop-shadow(0 12px 10px rgba(40,60,45,.32)) brightness(1.05)}
+
+.lab{opacity:0;transform:translateY(10px) scale(.9);transform-box:fill-box;transform-origin:50% 100%;transition:opacity .2s,transform .35s cubic-bezier(.3,1.6,.5,1);pointer-events:none;filter:drop-shadow(0 4px 6px rgba(40,60,50,.22))}
+.lab text{font-family:Fredoka,sans-serif;font-weight:600;font-size:19px;fill:var(--ink)}
+.hit:hover .lab,.hit:focus-visible .lab{opacity:1;transform:none}
+.gl{opacity:0;transition:opacity .35s;pointer-events:none}
+.hit:hover .gl,.hit:focus-visible .gl{opacity:1}
+.hit:focus-visible .ring{stroke:var(--coral);stroke-width:4;stroke-dasharray:10 7}
+.ring{fill:none;stroke:transparent;pointer-events:none}
+.stand{transform-box:fill-box;transform-origin:50% 100%;animation:sway 6s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}
+.standin{transform-box:fill-box;transform-origin:50% 100%;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+#hitMe:hover .standin,#hitMe:focus-visible .standin{transform:translateY(-8px) rotate(-3deg) scale(1.04)}
+@media (hover:none){.hit .lab{opacity:.92;transform:scale(.85)}}
+
+/* fire */
+.ff{opacity:0;animation:frames .42s steps(1) infinite}
+.ff.f2{animation-delay:-.14s}.ff.f3{animation-delay:-.28s}
+@keyframes frames{0%{opacity:1}33.33%{opacity:0}100%{opacity:0}}
+.warm{animation:glow 1.6s ease-in-out infinite alternate;mix-blend-mode:soft-light}
+#tags{transform-box:view-box;transform-origin:1444px 266px;animation:sway2 3.6s ease-in-out infinite alternate}
+.chain2{transform-box:view-box;transform-origin:1444px 316px;animation:sway3 2.8s ease-in-out infinite alternate}
+@keyframes sway2{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@keyframes sway3{from{transform:rotate(4deg)}to{transform:rotate(-4deg)}}
+#tags:has(#hitLinkedIn:hover){animation:bigswing 1.1s ease-in-out}
+.chain2:has(#hitGitHub:hover){animation:bigswing2 1s ease-in-out}
+@keyframes bigswing{0%{transform:rotate(0)}20%{transform:rotate(16deg)}45%{transform:rotate(-11deg)}70%{transform:rotate(6deg)}100%{transform:rotate(0)}}
+@keyframes bigswing2{0%{transform:rotate(0)}20%{transform:rotate(-22deg)}45%{transform:rotate(14deg)}70%{transform:rotate(-7deg)}100%{transform:rotate(0)}}
+.tagimg{transition:filter .2s}
+.hit:hover .tagimg{filter:brightness(1.12) drop-shadow(0 3px 3px rgba(40,50,40,.35))}
+
+.glow{animation:glow 2.4s ease-in-out infinite alternate}
+@keyframes glow{from{opacity:.55}to{opacity:.9}}
+.smoke{animation:rise 7s linear infinite;opacity:0}
+@keyframes rise{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:.5}100%{transform:translate(40px,-300px) scale(2.4);opacity:0}}
+.spark{animation:spark 3s ease-out infinite;opacity:0}
+@keyframes spark{0%{transform:translate(0,0);opacity:0}10%{opacity:1}100%{transform:translate(var(--dx),-170px);opacity:0}}
+.mote{animation:float 9s ease-in-out infinite alternate}
+@keyframes float{0%{transform:translate(0,0);opacity:.15}50%{opacity:.85}100%{transform:translate(var(--dx),var(--dy));opacity:.25}}
+.beam{animation:beam 8s ease-in-out infinite alternate;mix-blend-mode:screen}
+@keyframes beam{from{opacity:.12}to{opacity:.35}}
+
+/* secret */
+#stone{cursor:grab;touch-action:none}
+#stone.dragging{cursor:grabbing}
+#hatch{pointer-events:none}
+#hatch.open{pointer-events:auto;cursor:pointer}
+#hatch .hglow{opacity:0;transition:opacity .8s}
+#hatch.open .hglow{opacity:1;animation:glow 2s ease-in-out infinite alternate}
+
+/* panels */
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(40,60,50,.3);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .3s}
+.overlay.open{opacity:1;pointer-events:auto}
+.panel{position:relative;width:min(680px,100%);max-height:min(82vh,760px);overflow:auto;background:var(--paper);border-radius:22px;box-shadow:0 20px 60px rgba(30,50,40,.3);padding:34px 34px 30px;transform:translateY(24px) scale(.97);transition:transform .4s cubic-bezier(.3,1.4,.5,1)}
+.overlay.open .panel{transform:none}
+.panel.side{position:fixed;right:22px;top:90px;bottom:22px;width:min(400px,calc(100% - 44px));max-height:none;z-index:15;transform:translateX(120%);transition:transform .6s cubic-bezier(.6,0,.2,1) .25s}
+.panel.side.open{transform:none}
+.close{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;background:var(--mist);font-size:20px;line-height:1;display:grid;place-items:center}
+.close:hover{background:var(--mint)}
+.kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;color:var(--mint-d)}
+.panel h2{font-family:Fredoka,sans-serif;font-weight:600;font-size:30px;line-height:1.15;margin:6px 0 14px}
+.panel h3{font-family:Fredoka,sans-serif;font-weight:500;font-size:19px;line-height:1.3}
+.panel p{line-height:1.65}
+.panel p+p{margin-top:10px}
+.muted{color:var(--ink-soft)!important;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.chip{font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;background:var(--mist)}
+.chip.c{background:#F8DDD3}
+.cards{display:grid;gap:14px;margin-top:8px}
+.card{border-radius:16px;padding:16px 18px;background:var(--cream);border:1px solid #E6DECB}
+.card .meta{font-size:13px;color:var(--ink-soft);margin:4px 0 8px;font-weight:600}
+.card ul{padding-left:18px;line-height:1.6;font-size:15px}
+.card .chips{margin:10px 0 0}
+.timeline{list-style:none;margin-top:8px;border-left:3px dashed var(--mint);padding-left:22px}
+.timeline li{position:relative;padding:0 0 20px}
+.timeline li::before{content:"";position:absolute;left:-31px;top:4px;width:15px;height:15px;border-radius:50%;background:var(--paper);border:3px solid var(--mint-d)}
+.timeline li.now::before{background:var(--coral);border-color:var(--coral-d)}
+.timeline .when{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--mint-d)}
+.timeline h3{margin:2px 0}
+.timeline p{font-size:15px}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:var(--coral);color:#fff;font-family:Fredoka,sans-serif;font-weight:500;text-decoration:none}
+.btn.ghost{background:var(--mist);color:var(--ink)}
+.btn:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.aboutphoto{width:96px;height:120px;object-fit:cover;border-radius:10px;border:5px solid var(--wood);float:right;margin:4px 0 10px 16px;transform:rotate(3deg)}
+.list-group+.list-group{margin-top:22px}
+.list-group h3{margin-bottom:8px}
+.list-item{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:12px}
+.list-item:hover{background:var(--cream)}
+.list-item b{font-family:Fredoka,sans-serif;font-weight:500;font-size:17px}
+.list-item span{display:block;font-size:13px;color:var(--ink-soft);margin-top:2px}
+.secret .panel{background:#24382F;color:var(--cream)}
+.secret .panel p,.secret .panel h3{color:var(--cream)}
+.secret .kicker{color:var(--mint)}
+.secret .card{background:#2E4A40;border-color:#456B5B}
+.secret .muted{color:#A7C3B6!important}
+.secret .close{background:#2E4A40;color:var(--cream)}
+
+
+/* project drawer: all cards side by side */
+.overlay.wide .panel{width:min(1320px,96vw);max-height:92vh;padding:34px 34px 30px}
+.hhead{margin-bottom:20px;padding-right:50px}
+.hhead h2{margin-bottom:6px}
+.hgrid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:18px;align-items:stretch}
+@media (max-width:1100px){.hgrid[style*="--n:4"]{grid-template-columns:repeat(2,minmax(0,1fr))}.hgrid[style*="--n:5"]{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.hcard h3{font-size:17px}
+.hnum{font-size:30px!important;margin-bottom:8px!important}
+.hcard{display:flex;flex-direction:column;padding:22px 22px 20px}
+.hcard h3{font-size:18px}
+.hcard ul{margin-top:4px;font-size:14.5px}
+.hcard .chips{margin-top:auto;padding-top:14px}
+.hnum{font-family:Fredoka,sans-serif;font-weight:600;font-size:34px;line-height:1;color:var(--mint);margin-bottom:10px}
+.plinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.plinks a{font-family:Fredoka,sans-serif;font-weight:500;font-size:14px;text-decoration:none;color:#fff;background:var(--coral);padding:6px 13px;border-radius:999px}
+.plinks a+a{background:var(--mist);color:var(--ink)}
+.plinks a:hover{filter:brightness(1.06)}
+.hcard ul{font-size:14px;line-height:1.55}
+.hcard li+li{margin-top:4px}
+/* collectible trading cards */
+.hgrid{gap:20px;padding:6px 2px 4px;perspective:1100px}
+.tcard{--frame:#7FB394;--frame2:#A9CFB4;--art1:#CFE5D3;--art2:#8EC0A0;
+  position:relative;padding:6px;background:linear-gradient(145deg,var(--frame2),var(--frame) 55%,var(--frame2));
+  box-shadow:0 0 0 1px rgba(40,30,15,.25),0 3px 3px rgba(40,30,15,.12),0 14px 22px -8px rgba(40,30,15,.35);
+  transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),box-shadow .3s;display:flex}
+.tcard.hov{transition:transform .08s linear,box-shadow .3s;box-shadow:0 0 0 1px rgba(40,30,15,.25),0 6px 6px rgba(40,30,15,.14),0 26px 34px -12px rgba(40,30,15,.45)}
+.tcard[data-cat=B]{--frame:#8C6A4A;--frame2:#D9B98E;--art1:#F1DFC2;--art2:#C9A57A}
+.tcard[data-cat=C]{--frame:#4C7C82;--frame2:#A9CCC8;--art1:#D6E8E4;--art2:#86B5B0}
+.tc-face{flex:1;display:flex;flex-direction:column;background:linear-gradient(180deg,#FFFCF3,#F8F1DF);outline:1.5px solid rgba(255,248,225,.85);outline-offset:-5px;padding:18px 18px 16px;min-width:0;box-shadow:inset 0 0 0 1px rgba(60,45,25,.14),inset 0 2px 6px rgba(60,45,25,.08)}
+.tc-face h3{font-size:17px;line-height:1.25;margin:0}
+.tc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-height:57px}
+.tc-top h3{font-size:15.5px;line-height:1.2;margin:0}
+.tc-no{flex:none;font-family:Fredoka,sans-serif;font-weight:600;font-size:12px;color:#fff;background:var(--frame);padding:2px 7px;letter-spacing:.04em}
+.tc-art{position:relative;height:96px;margin:8px 0 0;overflow:hidden;border:2px solid var(--frame);
+  background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.7),transparent 45%),
+    repeating-linear-gradient(45deg,transparent 0 9px,rgba(255,255,255,.22) 9px 10px),
+    linear-gradient(160deg,var(--art1),var(--art2));display:grid;place-items:center}
+.tc-art b{font-family:Fredoka,sans-serif;font-size:54px;font-weight:600;line-height:1;color:#fff;
+  text-shadow:0 2px 0 var(--frame),0 0 0 var(--frame);-webkit-text-stroke:1.5px var(--frame)}
+.tc-art i{position:absolute;left:0;top:0;font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  color:#fff;background:var(--frame);padding:2px 7px}
+.tc-type{font-size:12.5px;font-weight:700;color:var(--ink-soft);padding:5px 0 10px;border-bottom:1px solid rgba(90,70,40,.16)}
+.tc-text{flex:1;padding-top:10px}
+.tc-text ul{padding-left:17px;font-size:14px;line-height:1.55;margin:0}
+.tc-text li+li{margin-top:3px}
+.tc-stats{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.tc-stats span{font-size:12px;font-weight:700;padding:3px 9px;background:rgba(255,255,255,.7);border:1px solid var(--frame2);color:var(--ink)}
+.tcard .plinks{margin-top:12px;gap:8px}
+.tcard .plinks a{border-radius:0;font-size:13.5px;padding:5px 12px}
+.tc-foot{display:flex;justify-content:space-between;margin-top:8px;padding-top:5px;border-top:1px solid rgba(90,70,40,.18);
+  font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+.tc-foot .star{color:var(--frame)}
+.tc-foil{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;mix-blend-mode:soft-light;
+  background:linear-gradient(115deg,transparent 20%,rgba(255,170,190,.55) 36%,rgba(170,255,220,.55) 46%,rgba(160,200,255,.55) 56%,transparent 72%);
+  background-size:250% 250%;background-position:var(--mx,50%) var(--my,50%)}
+.tcard.hov .tc-foil{opacity:.9}
+.tcard::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.22),transparent 40%)}
+.tcard.hov::after{opacity:1}
+@media (prefers-reduced-motion:reduce){.tcard{transition:none;transform:none!important}}
+
+
+@media (max-width:760px){.hgrid{grid-template-columns:1fr}}
+
+@media (max-aspect-ratio: 1/1){
+  #stage{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  #stage::-webkit-scrollbar{display:none}
+  #scene{width:auto;height:100%;aspect-ratio:1536/864;max-width:none}
+  .brand{top:12px;left:12px;padding:10px 14px}
+  .brand h1{font-size:21px}
+  .brand p{font-size:10px;letter-spacing:.12em;max-width:calc(100vw - 200px);line-height:1.5}
+  .toggle{top:12px;right:12px}
+  .toggle button{padding:6px 12px;font-size:14px}
+  .listbtn{left:12px;bottom:14px}
+  .hint{bottom:70px;white-space:normal;text-align:center;width:max-content;max-width:calc(100% - 32px)}
+  .panel{padding:28px 20px 22px}
+  .panel h2{font-size:25px}
+  .panel.side{right:12px;left:12px;width:auto;top:auto;bottom:12px;max-height:64vh;overflow:auto}
+}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<div id="stage">
+<svg id="scene" viewBox="0 0 1536 864" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A quiet morning forest camp: a campfire, a cardboard standee of Ruoyao by the log, a backpack and two crates of projects, a signpost and a tent.">
+<defs>
+  <image id="bg" href="art/bg.jpg" x="0" y="0" width="1536" height="864"/>
+  <clipPath id="cpPack"><polygon points="165,752 172,718 208,700 214,560 236,515 262,492 266,462 340,456 352,484 386,480 402,500 432,526 442,600 466,650 472,732 452,762 420,782 260,792 204,778"/></clipPath>
+  <clipPath id="cpB"><polygon points="566,586 624,552 812,552 872,584 870,762 832,802 688,802 572,748"/></clipPath>
+  <clipPath id="cpC"><polygon points="978,572 1040,543 1242,543 1292,580 1288,742 1256,778 1148,784 988,728"/></clipPath>
+  <clipPath id="cpPlank"><polygon points="84,246 206,243 235,270 206,297 84,295"/></clipPath>
+  <clipPath id="cpPaper"><polygon points="116,313 175,313 175,415 116,415"/></clipPath>
+  <clipPath id="cpFrame"><polygon points="476,378 550,370 568,468 498,476"/></clipPath>
+  <clipPath id="cpIn"><polygon points="1427,286 1461,286 1461,318 1427,318"/></clipPath>
+  <clipPath id="cpGh"><polygon points="1429,318 1463,318 1463,350 1429,350"/></clipPath>
+  <clipPath id="cpPhoto"><polygon points="493,387 537,384 553,458 511,463"/></clipPath>
+  <radialGradient id="warmlight" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFB25E" stop-opacity=".55"/><stop offset="1" stop-color="#FFB25E" stop-opacity="0"/></radialGradient>
+  <radialGradient id="fireglow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFD58A" stop-opacity=".6"/><stop offset="1" stop-color="#FFD58A" stop-opacity="0"/></radialGradient>
+  <radialGradient id="hatchglow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F3FFE8" stop-opacity=".95"/><stop offset="1" stop-color="#BFE3C6" stop-opacity="0"/></radialGradient>
+  <radialGradient id="hoverglow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFF8DC" stop-opacity=".85"/><stop offset="1" stop-color="#FFF8DC" stop-opacity="0"/></radialGradient>
+  <linearGradient id="beamg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6D6"/><stop offset="1" stop-color="#FFF6D6" stop-opacity="0"/></linearGradient>
+</defs>
+
+<g id="camera">
+  <use href="#bg"/>
+
+  <!-- sunbeams -->
+  <polygon class="beam" points="60,0 190,0 620,620 430,620" fill="url(#beamg)"/>
+  <polygon class="beam" style="animation-delay:-3s" points="200,0 260,0 760,560 660,560" fill="url(#beamg)"/>
+
+  <!-- fire glow on the ground -->
+  <ellipse class="glow" cx="765" cy="440" rx="150" ry="60" fill="url(#fireglow)" opacity=".6"/>
+
+  <!-- standee of me -->
+  <g class="hit" id="hitMe" role="button" tabindex="0" aria-label="Ruoyao: about me">
+    <ellipse cx="528" cy="482" rx="62" ry="9" fill="#2E4030" opacity=".28"/>
+    <g class="stand"><g class="standin">
+      <path d="M510 468 L496 487 L560 487 L546 468Z" fill="#B8956B" stroke="#7C6043" stroke-width="2" stroke-linejoin="round"/>
+      <image href="art/standee.png" x="458" y="288" width="140" height="179" style="filter:drop-shadow(2px 3px 2px rgba(40,55,45,.35)) saturate(.92) sepia(.06)"/>
+      <rect x="458" y="464" width="140" height="6" rx="1.5" fill="#D9C7A7"/>
+    </g></g>
+    <polygon class="area" points="456,286 600,286 600,490 456,490"/>
+    <g class="lab"><rect x="468.0" y="234" width="120" height="40" rx="12" fill="#FBF7EC"/><path d="M520 274 L528 283 L536 274Z" fill="#FBF7EC"/><text x="528" y="260" text-anchor="middle">About me</text></g>
+    <polygon class="ring" points="452,282 604,282 604,494 452,494"/>
+  </g>
+  <g class="hit" id="hitJourney" role="button" tabindex="0" aria-label="Journey: my timeline">
+    <g class="obj"><image class="objimg" href="art/obj_plank.png" x="91" y="237" width="143" height="68"/></g><polygon class="area" points="84,246 206,243 235,270 206,297 84,295"/>
+    <g class="lab"><rect x="95.0" y="192" width="130" height="40" rx="12" fill="#FBF7EC"/><path d="M152 232 L160 241 L168 232Z" fill="#FBF7EC"/><text x="160" y="218" text-anchor="middle">Journey →</text></g>
+    <polygon class="ring" points="84,246 206,243 235,270 206,297 84,295"/>
+  </g>
+  <g class="hit" id="hitCV" role="button" tabindex="0" aria-label="Résumé">
+    <g class="obj"><image class="objimg" href="art/obj_paper.png" x="116" y="305" width="60" height="113"/><text x="146" y="352" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="18" fill="#5B5040" opacity=".8" pointer-events="none">CV</text><path d="M128 366H164M128 378H160M128 390H164M128 402H152" stroke="#9C927E" stroke-width="2.5" stroke-linecap="round" opacity=".7" pointer-events="none"/></g><polygon class="area" points="116,313 175,313 175,415 116,415"/>
+    <g class="lab"><rect x="91.0" y="262" width="110" height="40" rx="12" fill="#FBF7EC"/><path d="M138 302 L146 311 L154 302Z" fill="#FBF7EC"/><text x="146" y="288" text-anchor="middle">Résumé</text></g>
+    <polygon class="ring" points="116,313 175,313 175,415 116,415"/>
+  </g>
+  <g id="tags">
+    <g class="hit" id="hitLinkedIn" role="link" tabindex="0" aria-label="LinkedIn">
+      <g class="tagimg"><image href="art/tag1.png" x="1424" y="262" width="40" height="58"/><text x="1443" y="307" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="13" fill="#4A3A2A">in</text></g>
+      <rect class="area" x="1424" y="264" width="40" height="54"/>
+      <g class="lab"><rect x="1300" y="281" width="114" height="36" rx="11" fill="#FBF7EC"/><path d="M1414 293 L1422 299 L1414 305Z" fill="#FBF7EC"/><text x="1357" y="305" text-anchor="middle">LinkedIn ↗</text></g>
+      <rect class="ring" x="1424" y="264" width="40" height="54" rx="5"/>
+    </g>
+    <g class="chain2">
+      <g class="hit" id="hitGitHub" role="link" tabindex="0" aria-label="GitHub">
+        <g class="tagimg"><image href="art/tag2.png" x="1424" y="312" width="40" height="40"/><text x="1445" y="338" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="10.5" fill="#4A3A2A">&lt;/&gt;</text></g>
+        <rect class="area" x="1426" y="316" width="38" height="36"/>
+        <g class="lab"><rect x="1306" y="316" width="108" height="36" rx="11" fill="#FBF7EC"/><path d="M1414 328 L1422 334 L1414 340Z" fill="#FBF7EC"/><text x="1360" y="340" text-anchor="middle">GitHub ↗</text></g>
+        <rect class="ring" x="1426" y="316" width="38" height="36" rx="5"/>
+      </g>
+    </g>
+  </g>
+  <!-- fire -->
+  <g id="fire" pointer-events="none">
+    <ellipse class="warm" cx="766" cy="452" rx="120" ry="44" fill="url(#warmlight)"/>
+    <ellipse class="glow" cx="766" cy="420" rx="38" ry="46" fill="#FFB66A" opacity=".55" style="filter:blur(10px)"/>
+    <g class="ff f1" transform="translate(766 458) scale(.9) translate(-766 -458)"><path d="M736 458C726 442 730 424 742 410C744 420 750 424 753 418C752 400 760 384 772 370C772 386 778 394 784 390C786 404 796 414 796 432C796 448 786 458 766 458Z" fill="#E8875C" stroke="#8A4A2E" stroke-width="1.2" stroke-opacity=".85" stroke-linejoin="round"/><path d="M748 458C740 448 742 434 750 424C752 432 757 434 760 428C760 416 766 406 774 398C774 410 782 418 784 430C786 446 778 458 766 458Z" fill="#F4B467"/><path d="M756 458C752 450 754 440 760 434C762 440 766 440 768 436C772 442 776 450 774 456Z" fill="#FCE6AC"/></g>
+    <g class="ff f2" transform="translate(766 458) scale(.9) translate(-766 -458)"><path d="M738 458C730 440 736 422 750 412C750 404 756 392 764 384C762 398 768 404 772 400C776 390 786 382 792 376C788 392 794 404 798 418C802 436 794 458 766 458Z" fill="#E8875C" stroke="#8A4A2E" stroke-width="1.2" stroke-opacity=".85" stroke-linejoin="round"/><path d="M750 458C744 446 748 432 756 426C758 418 764 410 770 406C770 418 776 422 780 418C784 430 786 446 778 456Z" fill="#F4B467"/><path d="M758 458C754 448 758 440 764 436C766 442 770 442 772 438C776 446 776 454 772 458Z" fill="#FCE6AC"/></g>
+    <g class="ff f3" transform="translate(766 458) scale(.9) translate(-766 -458)"><path d="M734 458C724 446 728 428 738 418C740 426 746 428 748 424C748 410 754 398 762 390C764 402 770 406 774 402C774 392 780 380 788 374C788 390 798 402 798 422C798 444 788 458 766 458Z" fill="#E8875C" stroke="#8A4A2E" stroke-width="1.2" stroke-opacity=".85" stroke-linejoin="round"/><path d="M746 458C740 448 744 436 750 430C752 436 756 436 758 432C760 422 766 414 772 410C772 420 778 426 782 436C786 448 778 458 766 458Z" fill="#F4B467"/><path d="M756 458C752 452 754 444 758 440C760 444 764 444 766 440C770 446 772 452 770 458Z" fill="#FCE6AC"/></g>
+    <g fill="#F4EFE2" style="filter:blur(3px)"><circle class="smoke" cx="770" cy="360" r="12"/><circle class="smoke" cx="776" cy="360" r="10" style="animation-delay:-2.3s"/><circle class="smoke" cx="762" cy="360" r="14" style="animation-delay:-4.6s"/></g>
+    <g fill="#FFD27A" stroke="#7E3B24" stroke-width=".8"><circle class="spark" cx="760" cy="392" r="2.6" style="--dx:-26px"/><circle class="spark" cx="772" cy="392" r="2.2" style="--dx:22px;animation-delay:-1s"/><circle class="spark" cx="766" cy="392" r="1.8" style="--dx:-6px;animation-delay:-2s"/></g>
+  </g>
+
+  <g class="hit" id="hitA" role="button" tabindex="0" aria-label="Backpack: Design and UX projects">
+    <g class="obj"><image class="objimg" href="art/obj_pack.png" x="159" y="454" width="318" height="339"/></g><polygon class="area" points="165,752 172,718 208,700 214,560 236,515 262,492 266,462 340,456 352,484 386,480 402,500 432,526 442,600 466,650 472,732 452,762 420,782 260,792 204,778"/>
+    <g class="lab"><rect x="245.0" y="400" width="150" height="40" rx="12" fill="#FBF7EC"/><path d="M312 440 L320 449 L328 440Z" fill="#FBF7EC"/><text x="320" y="426" text-anchor="middle">Design / UX</text></g>
+    <polygon class="ring" points="165,752 172,718 208,700 214,560 236,515 262,492 266,462 340,456 352,484 386,480 402,500 432,526 442,600 466,650 472,732 452,762 420,782 260,792 204,778"/>
+  </g>
+  <g class="hit" id="hitB" role="button" tabindex="0" aria-label="Crate: Engineering projects">
+    <g class="obj"><image class="objimg" href="art/obj_crateB.png" x="566" y="550" width="306" height="252"/></g><polygon class="area" points="566,586 624,552 812,552 872,584 870,762 832,802 688,802 572,748"/>
+    <g class="lab"><rect x="643.0" y="496" width="150" height="40" rx="12" fill="#FBF7EC"/><path d="M710 536 L718 545 L726 536Z" fill="#FBF7EC"/><text x="718" y="522" text-anchor="middle">Engineering</text></g>
+    <polygon class="ring" points="566,586 624,552 812,552 872,584 870,762 832,802 688,802 572,748"/>
+  </g>
+  <g class="hit" id="hitC" role="button" tabindex="0" aria-label="Crate: Data and Research projects">
+    <g class="obj"><image class="objimg" href="art/obj_crateC.png" x="978" y="541" width="314" height="243"/></g><polygon class="area" points="978,572 1040,543 1242,543 1292,580 1288,742 1256,778 1148,784 988,728"/>
+    <g class="lab"><rect x="1040.0" y="487" width="190" height="40" rx="12" fill="#FBF7EC"/><path d="M1127 527 L1135 536 L1143 527Z" fill="#FBF7EC"/><text x="1135" y="513" text-anchor="middle">Data &amp; Research</text></g>
+    <polygon class="ring" points="978,572 1040,543 1242,543 1292,580 1288,742 1256,778 1148,784 988,728"/>
+  </g>
+  <!-- secret: hatch hidden under the stone -->
+  <g id="hatch" role="button" aria-label="A hidden hatch" tabindex="-1">
+    <ellipse cx="1448" cy="764" rx="60" ry="22" fill="#6F7F5C" opacity=".45"/>
+    <ellipse class="hglow" cx="1448" cy="762" rx="110" ry="50" fill="url(#hatchglow)"/>
+    <path d="M1398 746L1498 743L1506 782L1392 785Z" fill="#8C6A4A" stroke="#4E3B2B" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M1423 746L1419 784M1448 745L1448 783M1473 744L1477 783" stroke="#6B4F37" stroke-width="2.5"/>
+    <path d="M1398 756L1500 753M1394 773L1504 770" stroke="#5E4530" stroke-width="4" opacity=".7"/>
+    <ellipse cx="1449" cy="764" rx="7" ry="4.5" fill="none" stroke="#3F3A33" stroke-width="3"/>
+  </g>
+  <image id="stone" href="art/stone.png" x="1300" y="615" width="236" height="249" aria-hidden="true"/>
+
+  <g id="motes" fill="#FFF7D0" pointer-events="none"></g>
+</g>
+</svg>
+</div>
+
+<a class="brand" href="#" id="home" aria-label="Ruoyao Yan — back to camp">
+  <h1>Ruoyao Yan</h1>
+  <p>Carren · Student · Builder · Heilbronn</p>
+</a>
+<div class="toggle" role="group" aria-label="View">
+  <button id="tCamp" aria-pressed="true">Camp</button>
+  <button id="tMe" aria-pressed="false">Me</button>
+</div>
+<button class="listbtn" id="listBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Project list</button>
+<div class="hint" id="hint">Hover around the camp — labels show what you can open</div>
+
+<aside class="panel side" id="about" aria-label="About me" aria-hidden="true">
+  <button class="close" data-close="about" aria-label="Close">×</button>
+  <div class="kicker">About me</div>
+  <img class="aboutphoto" src="art/photo.jpg" alt="Ruoyao Yan">
+  <h2>Hi, I'm Ruoyao.<br>Friends call me Carren.</h2>
+  <p>I study Management &amp; Data Science at TUM in Heilbronn. I like turning messy data into clear answers, and messy problems into models a solver can crack.</p>
+  <p>Right now I'm a student assistant at the TUM XR Lab, analysing behavioural data from VR experiments, and in Empirical Economics &amp; Data Science, building R/Python pipelines.</p>
+  <div class="chips"><span class="chip">Python · pandas · NumPy</span><span class="chip">R</span><span class="chip">Gurobi &amp; CPLEX</span><span class="chip">Git</span><span class="chip">LaTeX</span></div>
+  <div class="chips"><span class="chip c">Chinese · native</span><span class="chip c">English · native</span><span class="chip c">German · A2</span></div>
+  <p class="muted">Grew up between China and New Zealand, now based in Heilbronn, Germany.</p>
+  <div class="btnrow">
+    <a class="btn" href="https://www.linkedin.com/in/ruoyaoyan/" target="_blank" rel="noopener">LinkedIn ↗</a>
+    <a class="btn ghost" href="https://github.com/RuoyaoYan" target="_blank" rel="noopener">GitHub ↗</a>
+    <button class="btn ghost" data-open="cv">Résumé</button>
+  </div>
+</aside>
+
+<div class="overlay" id="overlay" aria-hidden="true">
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="modal">
+    <button class="close" data-close="modal" aria-label="Close">×</button>
+    <div id="mBody"></div>
+  </div>
+</div>
+
+<script>
+const LINKS = { linkedin: "https://www.linkedin.com/in/ruoyaoyan/", github: "https://github.com/RuoyaoYan", cv: "Ruoyao_Yan_CV.pdf" };
+
+const CATS = {
+  A: { name: "Design / UX", where: "The backpack", blurb: "Things people play with, vote on and talk about, designed end to end.", projects: [
+    { t: "吃 (Chi): a cooking collection game", m: "Personal project · web prototype v0.13",
+      b: ["Farm, cook, sell and guess recipes to collect 886 dishes from 14 countries.", "Hand-drawn watercolour journal art direction; Godot / Steam version planned."],
+      tags: ["Game design","Art direction","JavaScript"], links: [["Play", "https://ruoyaoyan.github.io/foodgame/"], ["Code", "https://github.com/RuoyaoYan/foodgame"]] },
+    { t: "Wavelength game portal", m: "Personal project · party games for one room",
+      b: ["Party games where every phone joins with a 4-letter room code.", "Achievement log on a Cloudflare Worker + D1."],
+      tags: ["Multiplayer UX","Cloudflare Workers"], links: [["Play", "https://ruoyaoyan.github.io/Wavelength/"], ["Code", "https://github.com/RuoyaoYan/Wavelength"]] },
+    { t: "Campus Explorer: 3D campus map", m: "Personal project · Three.js",
+      b: ["Walkable 3D campus with A* pathfinding, day/night and a minimap.", "The Campusbrücke is rebuilt to scale from real measurements."],
+      tags: ["Three.js","A* pathfinding","3D"], links: [["Explore", "https://ruoyaoyan.github.io/personalgame/campus/"], ["Code", "https://github.com/RuoyaoYan/personalgame"]] }
+  ]},
+  B: { name: "Engineering", where: "The middle crate", blurb: "Systems, simulations and solvers that actually run.", projects: [
+    { t: "CalmGuard: on-device safety layer for OpenHarmony", m: "hackaTUM 2026 · Huawei challenge",
+      b: ["On-device profile spots likely mistakes and offers older adults one accessible way back.", "Five opt-in protections, shipped as signed .hap builds."],
+      tags: ["OpenHarmony","TypeScript","Accessibility"], links: [["Demo video", "https://github.com/RuoyaoYan/Hackatum2026/releases/download/v0.2.0/CalmGuard-Oniro-Demo.mp4"], ["Code", "https://github.com/RuoyaoYan/Hackatum2026"]] },
+    { t: "All for better food: Mensa lunch review", m: "Personal project · Bildungscampus Heilbronn",
+      b: ["Students rate today's meals; the kitchen sees what to stop cooking plus AI ideas for international dishes.", "n8n backend fetches the menu and e-mails the kitchen."],
+      tags: ["Product design","n8n","Claude API"], links: [["Demo", "https://raw.githack.com/RuoyaoYan/allforbetterfood/913fc6cec19bc4c3b5bd0ae6dbdaa10b108251de/index.html"], ["Code", "https://github.com/RuoyaoYan/allforbetterfood"]] },
+    { t: "Combinatorial Optimization: Dispersion & Pickup-and-Delivery", m: "TUM · Nov 2025 – Feb 2026",
+      b: ["Gurobi MILPs and a C++ simulated annealing heuristic for capacitated dispersion; 20-page paper.", "Pickup-and-delivery MILP in CPLEX, benchmarked on runtime and gaps."],
+      tags: ["MILP","Gurobi","CPLEX","C++"], links: [["Code", "https://github.com/RuoyaoYan/TUM-algorithum"]] }
+  ]},
+  C: { name: "Data & Research", where: "The crate on the right", blurb: "Asking good questions of data and of the literature.", projects: [
+    { t: "Risk-Averse Newsvendor under Uncertainty", m: "Chair of Advanced Analytics · May – Jul 2026",
+      b: ["Risk-neutral vs CVaR order quantities under heavy-tailed demand: the profit–risk trade-off."],
+      tags: ["Stochastic optimization","CVaR","Python"], links: [["Notebook", "https://github.com/RuoyaoYan/Seminar-Optimization-and-Operations-management-"]] },
+    { t: "Football Performance Analytics", m: "TUM · Apr – Aug 2025 · Grade 1.0",
+      b: ["pandas/NumPy pipeline that cleans large sports datasets and visualises performance metrics."],
+      tags: ["Python","pandas","Visualisation"] },
+    { t: "VR Behavioural Data Analysis", m: "TUM XR Lab · Nov 2026 – now",
+      b: ["Behavioural data from VR experiments, in a joint project with TUM Munich."],
+      tags: ["Behavioural data","XR"] },
+    { t: "Strategic Benchmark of VR/XR Laboratories", m: "Professorship of Digital Marketing · Jan 2026",
+      b: ["15 interviews with labs like Georgia Tech and Bristol BIG, plus field research at XR Expo Stuttgart.", "Recommendations on AI for non-technical users."],
+      tags: ["User interviews","Research synthesis"] },
+    { t: "Empirical Economics & Causality", m: "TUM Empirical Economics & Data Science · Sep 2026 – now",
+      b: ["R/Python pipelines and statistical models on empirical economics data."],
+      tags: ["R","Statistics","Causal inference"] }
+  ]}
+};
+
+const JOURNEY = [
+  { when: "May – Oct 2022", where: "Wellington, NZ", t: "International Student Brand Ambassador", d: "Featured in WellingtonNZ's global campaigns for international students; co-created media content." },
+  { when: "2022 – 2024", where: "New Zealand", t: "Part-time everything", d: "Retail at New World alongside high school, maths tutoring, and bar shifts alongside university." },
+  { when: "Feb – Jul 2024", where: "Auckland, NZ", t: "University of Auckland", d: "Bachelor of Commerce (Management & Marketing), one semester, GPA A." },
+  { when: "Oct 2024 – 2027", where: "Heilbronn, DE", t: "TUM · B.Sc. Management & Data Science", d: "Selected grades: CEO Strategy Lessons 1.0, Statistics 1.3, Linear Algebra 1.7, Programming 1.7." },
+  { when: "Nov 2025 – now", where: "Heilbronn, DE", t: "Marketing & Event Project Lead · NXT Space & TUM VR Lab", d: "10+ events, 100+ study participants recruited." },
+  { when: "Sep 2026 – now", where: "Heilbronn, DE", t: "Student Assistant · Empirical Economics & Data Science", d: "R/Python data pipelines and statistical models." },
+  { when: "Nov 2026 – now", where: "Heilbronn, DE", t: "Student Assistant · Extended Reality Lab", d: "Behavioural data from VR experiments, with TUM Munich.", now: true }
+];
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+const VIEWS = {
+  cat(key) {
+    const c = CATS[key];
+    return `<header class="hhead"><div class="kicker">${c.where}</div><h2 id="mTitle">${c.name}</h2></header>
+      <div class="hgrid" style="--n:${c.projects.length}">${c.projects.map((p, i) => `<article class="tcard" data-cat="${key}">
+        <div class="tc-face">
+          <h3>${esc(p.t)}</h3><div class="tc-type">${esc(p.m)}</div>
+          <div class="tc-text"><ul>${p.b.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+          <div class="tc-stats">${p.tags.map(x => `<span>${esc(x)}</span>`).join("")}</div>${p.links ? `<div class="plinks">${p.links.map(([l, u]) => `<a href="${u}" target="_blank" rel="noopener">${l} ↗</a>`).join("")}</div>` : ""}
+        </div><div class="tc-foil"></div></article>`).join("")}</div>`;
+  },
+  journey() {
+    return `<div class="kicker">Following the signpost</div><h2 id="mTitle">Journey</h2>
+      <ol class="timeline">${JOURNEY.map(j => `<li class="${j.now ? "now" : ""}"><div class="when">${j.when} · ${j.where}</div><h3>${esc(j.t)}</h3><p class="muted">${esc(j.d)}</p></li>`).join("")}</ol>`;
+  },
+  cv() {
+    return `<div class="kicker">Pinned to the signpost</div><h2 id="mTitle">Résumé</h2>
+      <p>Management &amp; Data Science at TUM Heilbronn (exp. 2027). Student assistant in the XR Lab and in Empirical Economics &amp; Data Science. Python, R, Gurobi, CPLEX.</p>
+      <div class="btnrow"><a class="btn" href="${LINKS.cv}" target="_blank" rel="noopener">Open PDF ↗</a><a class="btn ghost" href="${LINKS.cv}" download>Download</a></div>`;
+  },
+  list() {
+    return `<div class="kicker">No hiking needed</div><h2 id="mTitle">All projects</h2>` +
+      Object.entries(CATS).map(([k, c]) => `<section class="list-group"><h3>${c.name}</h3>${c.projects.map(p =>
+        `<button class="list-item" data-cat="${k}"><b>${esc(p.t)}</b><span>${esc(p.m)}</span></button>`).join("")}</section>`).join("");
+  },
+  secret() {
+    return `<div class="kicker">You found the hatch</div><h2 id="mTitle">The hidden camp</h2>
+      <p>Not many people make it down here. This is the stuff that isn't on the CV.</p>
+      <div class="cards">
+        <article class="card"><h3>Boxing</h3><p class="muted">4+ years of training. Placeholder: a photo, a favourite combo, or what boxing taught me.</p></article>
+        <article class="card"><h3>Sketchbook</h3><p class="muted">Realistic sketch drawing. Placeholder: a small gallery of my drawings.</p></article>
+        <article class="card"><h3>Classical poetry</h3><p class="muted">I read and write classical Chinese poetry. Placeholder: one of my own poems.</p></article>
+      </div>`;
+  }
+};
+
+/* modal */
+const overlay = document.getElementById("overlay"), mBody = document.getElementById("mBody");
+let lastFocus = null;
+function openModal(view, arg, secret = false) {
+  lastFocus = document.activeElement; hideTip();
+  mBody.innerHTML = VIEWS[view](arg);
+  overlay.classList.toggle("secret", secret);
+  overlay.classList.toggle("wide", view === "cat");
+  overlay.classList.add("open"); overlay.setAttribute("aria-hidden", "false");
+  document.getElementById("modal").scrollTop = 0;
+  overlay.querySelector(".close").focus();
+}
+
+function closeModal() { overlay.classList.remove("open"); overlay.setAttribute("aria-hidden", "true"); if (lastFocus) lastFocus.focus(); }
+overlay.addEventListener("click", e => {
+  if (e.target === overlay || e.target.closest("[data-close=modal]")) closeModal();
+  const item = e.target.closest("[data-cat]"); if (item) openModal("cat", item.dataset.cat);
+});
+
+/* about + camera */
+const about = document.getElementById("about"), camera = document.getElementById("camera");
+const tCamp = document.getElementById("tCamp"), tMe = document.getElementById("tMe");
+const mobile = () => matchMedia("(max-aspect-ratio: 1/1)").matches;
+function setMe(on) {
+  tMe.setAttribute("aria-pressed", on); tCamp.setAttribute("aria-pressed", !on);
+  about.classList.toggle("open", on); about.setAttribute("aria-hidden", !on);
+  camera.style.transform = on && !mobile() ? "translate(480px,470px) scale(2) translate(-528px,-410px)" : "";
+  if (on) setTimeout(() => about.querySelector(".close").focus(), 700);
+  if (on && mobile()) centreOn(520);
+}
+tCamp.onclick = () => setMe(false);
+tMe.onclick = () => setMe(true);
+about.addEventListener("click", e => {
+  if (e.target.closest("[data-close=about]")) setMe(false);
+  const o = e.target.closest("[data-open]"); if (o) openModal(o.dataset.open);
+});
+document.getElementById("home").onclick = e => { e.preventDefault(); closeModal(); setMe(false); };
+document.getElementById("listBtn").onclick = () => openModal("list");
+
+/* hotspots + tooltip */
+const hideTip = () => {};
+const actions = {
+  hitA: () => openModal("cat", "A"), hitB: () => openModal("cat", "B"), hitC: () => openModal("cat", "C"),
+  hitJourney: () => openModal("journey"), hitCV: () => openModal("cv"), hitMe: () => setMe(true),
+  hitLinkedIn: () => window.open(LINKS.linkedin, "_blank", "noopener"),
+  hitGitHub: () => window.open(LINKS.github, "_blank", "noopener")
+};
+for (const [id, fn] of Object.entries(actions)) {
+  const el = document.getElementById(id);
+  el.addEventListener("click", fn);
+  el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
+}
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (overlay.classList.contains("open")) closeModal(); else if (about.classList.contains("open")) setMe(false);
+});
+
+/* secret stone */
+const svg = document.getElementById("scene"), stone = document.getElementById("stone"), hatch = document.getElementById("hatch");
+let drag = null, offset = 0;
+function svgPt(evt) { const p = svg.createSVGPoint(); p.x = evt.clientX; p.y = evt.clientY; return p.matrixTransform(camera.getScreenCTM().inverse()); }
+stone.addEventListener("pointerdown", e => { drag = { x0: svgPt(e).x, o0: offset }; stone.setPointerCapture(e.pointerId); stone.classList.add("dragging"); });
+stone.addEventListener("pointermove", e => {
+  if (!drag) return;
+  offset = Math.max(-230, Math.min(0, drag.o0 + svgPt(e).x - drag.x0));
+  stone.setAttribute("transform", `translate(${offset} ${offset * .12})`);
+  const open = offset < -130;
+  hatch.classList.toggle("open", open); hatch.setAttribute("tabindex", open ? "0" : "-1");
+});
+const endDrag = () => { drag = null; stone.classList.remove("dragging"); };
+stone.addEventListener("pointerup", endDrag); stone.addEventListener("pointercancel", endDrag);
+const openSecret = () => { if (hatch.classList.contains("open")) openModal("secret", null, true); };
+hatch.addEventListener("click", openSecret);
+hatch.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSecret(); } });
+
+/* motes */
+const motes = document.getElementById("motes");
+for (let i = 0; i < 28; i++) {
+  const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  c.setAttribute("cx", 80 + Math.random() * 1380); c.setAttribute("cy", 80 + Math.random() * 480);
+  c.setAttribute("r", 1.5 + Math.random() * 2.5); c.setAttribute("class", "mote");
+  c.style.setProperty("--dx", (Math.random() * 80 - 40) + "px"); c.style.setProperty("--dy", (Math.random() * -70 - 10) + "px");
+  c.style.animationDelay = (-Math.random() * 9) + "s"; c.style.animationDuration = (7 + Math.random() * 6) + "s";
+  motes.appendChild(c);
+}
+
+/* mobile: start centred */
+const stage = document.getElementById("stage");
+function centreOn(x) { const w = svg.getBoundingClientRect().width; stage.scrollTo({ left: x / 1536 * w - innerWidth / 2, behavior: "smooth" }); }
+if (mobile()) requestAnimationFrame(() => centreOn(700));
+document.getElementById("hint").textContent = mobile() ? "Swipe to look around · tap the labels" : "Hover around the camp — labels show what you can open";
+setTimeout(() => document.getElementById("hint").classList.add("gone"), 6500);
+
+// trading card tilt + foil
+document.addEventListener("pointermove", e => {
+  const card = e.target.closest && e.target.closest(".tcard");
+  document.querySelectorAll(".tcard.hov").forEach(c => { if (c !== card) { c.classList.remove("hov"); c.style.removeProperty("--rx"); c.style.removeProperty("--ry"); } });
+  if (!card || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  card.classList.add("hov");
+  card.style.setProperty("--ry", ((x - .5) * 14).toFixed(2) + "deg");
+  card.style.setProperty("--rx", ((.5 - y) * 12).toFixed(2) + "deg");
+  card.style.setProperty("--mx", (x * 100).toFixed(1) + "%");
+  card.style.setProperty("--my", (y * 100).toFixed(1) + "%");
+});
+</script>
+</body>
+</html>
